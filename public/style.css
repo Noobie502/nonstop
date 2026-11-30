@@ -252,7 +252,7 @@ footer a { color: var(--muted); }
 /* ---------- mobile: list or map, switched by tabs ---------- */
 .view-tabs, .map-home { display: none; }
 @media (max-width: 760px) {
-  :root { --tabs-h: 3.5rem; }
+  :root { --tabs-h: calc(3.5rem + env(safe-area-inset-bottom)); }
   body { display: block; }
   #panel, #map { position: absolute; left: 0; right: 0; top: 0; bottom: var(--tabs-h); width: auto; height: auto; }
   #panel { border-right: 0; padding: .85rem 1rem .5rem; z-index: 3; }
@@ -261,13 +261,14 @@ footer a { color: var(--muted); }
   .view-tabs {
     display: grid; grid-template-columns: 1fr 1fr; position: fixed; left: 0; right: 0; bottom: 0; height: var(--tabs-h);
     background: var(--panel); border-top: 1px solid var(--line); z-index: 1100;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   .view-tabs button { background: none; border: 0; color: var(--muted); font: 600 1rem var(--sans); display: flex; align-items: center; justify-content: center; gap: .45rem; }
   .view-tabs button[aria-pressed="true"] { color: var(--amber); box-shadow: inset 0 3px 0 var(--amber); }
   footer .about[open] p { font-size: .8rem; }
   /* "Back to world map": on the map, only when an airport, airline, aircraft or route is open */
   body[data-view="map"]:not([data-section="intro"]) .map-home {
-    display: inline-flex; position: fixed; top: .75rem; left: 50%; transform: translateX(-50%); z-index: 1000;
+    display: inline-flex; position: fixed; top: calc(.75rem + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 1000;
     min-height: 2.75rem; padding: .5rem 1.1rem; white-space: nowrap;
     background: var(--amber); color: var(--ink); border-color: var(--amber); font-weight: 700;
     box-shadow: 0 2px 10px rgba(0, 0, 0, .45);
@@ -296,3 +297,96 @@ footer a { color: var(--muted); }
 .fl-note { font-size: .8rem; color: var(--muted); margin-top: .35rem; }
 table.fl .fn small { display: block; font: 500 .68rem var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 footer .legal { font-size: .75rem; }
+
+/* =====================================================================
+   Phones and other small or short touch screens
+   ===================================================================== */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* Small screens, and phones turned sideways: the whole panel scrolls as one page,
+   so lists get the full screen instead of a small box under a fixed header and footer. */
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+  #panel {
+    overflow-y: auto; overscroll-behavior: contain; gap: .85rem;
+    padding: calc(.75rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));
+  }
+  #panel > * { flex-shrink: 0; }
+  #content { flex: none; overflow: visible; margin: 0; padding: 0; }
+  footer { padding-top: .9rem; border-top: 1px solid var(--line); }
+  .list-head { position: static; margin-bottom: 0; padding: 0; }
+
+  /* Back / Exit stay pinned at the top while you scroll */
+  .nav-row {
+    position: sticky; top: calc(-.75rem - env(safe-area-inset-top)); z-index: 30;
+    margin: 0 -1rem; padding: .5rem 1rem; background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* compact header: one-line name, no tagline */
+  .brand { gap: .55rem; }
+  .brand .plane { font-size: 1.35rem; }
+  .brand h1 { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand p { display: none; }
+
+  /* "Surprise me" becomes a dice button beside the search box (its name is still read out) */
+  .search { grid-template-columns: 1fr auto; column-gap: .5rem; }
+  .search > .field-label { grid-column: 1 / -1; }
+  .search-box { grid-column: 1; grid-row: 2; }
+  .search > .surprise { grid-column: 2; grid-row: 2; width: 3rem; min-height: 3rem; padding: 0; font-size: 1.35rem; }
+  .surprise-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #suggest { max-height: min(22rem, 45dvh); }
+
+  .origin .code { font-size: 1.45rem; }
+  .origin h2 { font-size: 1.15rem; }
+}
+
+/* Finger-sized controls on touch screens (WCAG target size, and no iPhone zoom-in on focus) */
+@media (pointer: coarse) {
+  * { -webkit-tap-highlight-color: transparent; }
+  .btn, .chips button, .report, .surprise, footer summary { min-height: 2.75rem; }
+  .btn.link { min-height: 2.75rem; }
+  input[type=text], select, .sort select { font-size: 1rem; min-height: 2.75rem; }
+  .leaflet-bar a { width: 2.75rem !important; height: 2.75rem !important; line-height: 2.75rem !important; font-size: 1.4rem !important; }
+  .stats dt, .facts dt, .summary, .sort { font-size: .85rem; }
+  table.fl th, footer .legal, .tag, table.fl .fn small { font-size: .8rem; }
+  .row .city small, .row .num small { font-size: .85rem; }
+  .row { min-height: 3.5rem; }
+  .brand h1 a { display: inline-block; padding: .65rem 0; }
+  input[type=range] { min-height: 2.75rem; }
+  .check, fieldset label { min-height: 2.75rem; }
+  #suggest .kind { font-size: .78rem; width: 5rem; }
+  #suggest .n small, #suggest .m { font-size: .85rem; }
+  .leaflet-control-attribution a { display: inline-block; padding: .35rem .25rem; }
+  /* visible press feedback instead of the grey browser flash */
+  .row:active, .chips button:active, .btn.secondary:active, #suggest li:active { background: var(--hover); }
+  .btn.primary:active, .exit:active { filter: brightness(.92); }
+}
+
+/* Phone map: a label saying what's shown; tap it to see the list */
+.map-caption { display: none; }
+@media (max-width: 760px) {
+  body[data-view="map"]:not([data-section="intro"]) .map-caption:not([hidden]) {
+    display: flex; align-items: center; gap: .5rem; position: fixed; z-index: 1000;
+    left: calc(.75rem + env(safe-area-inset-left)); right: calc(.75rem + env(safe-area-inset-right)); bottom: calc(var(--tabs-h) + .75rem);
+    min-height: 3rem; padding: .55rem .9rem; border-radius: 12px; cursor: pointer; text-align: left;
+    background: rgba(14, 20, 27, .94); color: var(--text); border: 1px solid var(--line);
+    font: 600 .95rem var(--sans); box-shadow: 0 4px 16px rgba(0, 0, 0, .5);
+  }
+  .map-caption .cap-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .map-caption .cap-sub { display: block; font-weight: 500; font-size: .85rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .map-caption .cap-go { color: var(--amber); white-space: nowrap; }
+  /* keep the map's credit line clear of the caption */
+  body[data-view="map"] .leaflet-bottom { bottom: 4.5rem; }
+}
+
+/* Back / Exit labels: long by default, short when they'd wrap (fitNav in app.js) */
+.nav-row .short { display: none; }
+.nav-row.tight .long { display: none; }
+.nav-row.tight .short { display: inline; }
+.nav-row .btn { white-space: nowrap; }
+.nav-row .back { min-width: 0; }
+/* header: the name shrinks before the Settings button is pushed off-screen */
+.brand-text { min-width: 0; }
+.settings { flex-shrink: 0; }
+/* stat and fact boxes wrap onto more rows instead of squashing (narrow screens, large text) */
+.stats, .facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); }

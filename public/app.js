@@ -3,7 +3,7 @@
   const HUBS = ["BKK", "SIN", "DXB", "LHR", "FRA", "IST", "ATL", "LAX", "SYD", "HND"];
   const AIRLINE_PICKS = ["TG", "SQ", "EK", "QF", "LH", "FR", "WN", "AK"];
   const AIRCRAFT_PICKS = ["Airbus A380", "Boeing 747", "Boeing 787 Dreamliner", "Airbus A350", "Airbus A220", "COMAC C919"];
-  const VER = 10;
+  const VER = 11;
   const R = 6371;
   const COPIES = [-360, 0, 360];
   const KEY = (s, d) => s * 10000 + d;
@@ -13,6 +13,9 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isMobile = () => window.matchMedia("(max-width: 760px)").matches;
+  // touch screens get bigger map dots and a wider tap area around them
+  const COARSE = window.matchMedia("(pointer: coarse)").matches;
+  const panelScrolls = () => getComputedStyle($("panel")).overflowY === "auto";
 
   // ---------- settings (per browser) ----------
   const store = {
@@ -65,7 +68,7 @@
   map.createPane("land").style.zIndex = 200;
   const landRenderer = L.canvas({ pane: "land", padding: 0.5 });
   // one canvas for dots and routes, so the top layer never swallows clicks meant for airports
-  const canvas = L.canvas({ padding: 0.5, tolerance: 6 });
+  const canvas = L.canvas({ padding: 0.5, tolerance: COARSE ? 14 : 6 });
   const baseLayer = L.layerGroup().addTo(map);
   const routeLayer = L.layerGroup().addTo(map);
   const focusLayer = L.layerGroup().addTo(map);
@@ -147,7 +150,7 @@
       const a = A[i], n = ROUTES[i].length;
       COPIES.forEach((off) => {
         L.circleMarker([a[4], a[5] + off], {
-          renderer: canvas, radius: n > 100 ? 3 : n > 20 ? 2.2 : 1.6,
+          renderer: canvas, radius: (n > 100 ? 3 : n > 20 ? 2.2 : 1.6) + (COARSE ? 0.8 : 0),
           stroke: false, fillColor: "#7d8fa1", fillOpacity: 0.65,
         }).bindTooltip(`${esc(a[2])} (${a[0]})`, { direction: "top", offset: [0, -4] })
           .on("click", () => go(a[0]))
@@ -275,6 +278,9 @@
     section = name;
     document.body.dataset.section = name;   // shows the mobile "Back to world map" button away from the start screen
     ["intro", "detail", "network", "route"].forEach((s) => { $(s).hidden = s !== name; });
+    if (panelScrolls()) $("panel").scrollTop = 0;   // phones: the whole panel scrolls, so start each screen at the top
+    updateCaption();
+    requestAnimationFrame(fitNav);
     if (focus) {
       const h = $(name).querySelector("h2");
       if (h) h.focus({ preventScroll: true });
@@ -284,7 +290,7 @@
   function refocusRow() {
     if (!lastRowCode) return;
     const btn = $(section === "network" ? "a-list" : "list").querySelector(`[data-code="${lastRowCode}"]`);
-    if (btn) { btn.focus({ preventScroll: false }); btn.scrollIntoView({ block: "nearest" }); }
+    if (btn) { btn.focus({ preventScroll: true }); btn.scrollIntoView({ block: "center" }); }
   }
 
   function showIntro(focus) {
@@ -450,7 +456,7 @@
       const k = KEY(i, d.i);
       const line = routeLine(pts, i, d.i, 0.5);
       routeLines.set(k, line);
-      L.circleMarker(end, { renderer: canvas, radius: 4, color: "#0b1015", weight: 1, fillColor: "#6fd8ff", fillOpacity: 0.95 })
+      L.circleMarker(end, { renderer: canvas, radius: COARSE ? 6 : 4, color: "#0b1015", weight: 1, fillColor: "#6fd8ff", fillOpacity: 0.95 })
         .bindTooltip(`${esc(d.a[2])} (${d.a[0]}) · ${fmtDist(d.km)}`, { direction: "top", offset: [0, -5] })
         .on("click", () => go(`route/${o[0]}/${d.a[0]}`))
         .on("mouseover", () => hover(k)).on("mouseout", () => hover(null))
@@ -466,6 +472,7 @@
     if (alF != null) parts.push(`on ${esc(AL[alF][0])}`);
     if (fam != null && AC) parts.push(`on the ${esc(AC.names[fam])}`);
     $("summary").innerHTML = parts.join(" ");
+    updateCaption();
     announce(`${shown.length} destinations from ${o[2]}${nf || q ? " match your filters" : ""}.`);
 
     const list = $("list");
@@ -586,7 +593,7 @@
       const ll = [ap[4], shift(ap[5])];
       pts.push(ll);
       L.circleMarker(ll, {
-        renderer: canvas, radius: 3 + 6 * Math.sqrt(n / maxN), color: "#0b1015", weight: 1,
+        renderer: canvas, radius: (COARSE ? 5 : 3) + 6 * Math.sqrt(n / maxN), color: "#0b1015", weight: 1,
         fillColor: n === maxN ? "#ffc164" : "#6fd8ff", fillOpacity: 0.95,
       }).bindTooltip(`${esc(ap[2])} (${ap[0]}) · ${plural(n, "route")}`, { direction: "top", offset: [0, -5] })
         .on("click", () => go(cfg.openHash(i)))
@@ -686,7 +693,10 @@
     const goSchedule = (a) => `/go/schedule/${o[0]}-${t[0]}/${encodeURIComponent(a[1] || "XX")}?al=${encodeURIComponent(a[0])}`;
     const focusAl = view && view.mode === "network" && view.kind === "airline" ? view.id : (view && view.mode === "airport" ? curAirline() : null);
     const fromAirport = view && view.mode === "airport" && view.i === s;
-    $("r-back").textContent = fromAirport ? `← All flights from ${o[2]}` : view && view.mode === "network" ? `← Back to ${view.title}` : "← Back";
+    const backTo = fromAirport ? `All flights from ${o[2]}` : view && view.mode === "network" ? `Back to ${view.title}` : "";
+    // short "Back" label when the long one doesn't fit (see fitNav); the full text stays in the button's name
+    $("r-back").innerHTML = backTo ? `<span aria-hidden="true">←</span> <span class="long">${esc(backTo)}</span><span class="short">Back</span>` : `<span aria-hidden="true">←</span> Back`;
+    if (backTo) $("r-back").setAttribute("aria-label", backTo.startsWith("Back") ? backTo : `Back: ${backTo}`); else $("r-back").removeAttribute("aria-label");
 
     $("r-body").innerHTML = `
       <div class="r-head">
@@ -707,6 +717,7 @@
       <p class="r-note">Times are when the plane actually took off (local time), from planes tracked in the last ${days || 7} days. The timetable departure is usually 20–40 minutes earlier, or more if the flight often runs late.</p>
       <div id="r-airlines"><p class="r-note" role="status">Loading flights…</p></div>`;
     $("explore").onclick = () => go(t[0]);
+    updateCaption();
 
     loadDetail(o[0]).then((res) => {
       if (!routeOpen || routeOpen.s !== s || routeOpen.d !== d) return;
@@ -781,6 +792,34 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && section !== "intro" && !e.target.closest("#suggest, #q, .settings, select")) goBack();
   });
+
+  // ---------- Back / Exit bar: use short labels when the long ones would wrap (small screens, large text) ----------
+  function fitNav() {
+    document.querySelectorAll(".nav-row").forEach((row) => {
+      if (!row.offsetParent) return;
+      row.classList.remove("tight");
+      const over = (el) => el.scrollWidth > el.clientWidth + 1;
+      if (over(row) || [...row.querySelectorAll(".btn")].some(over)) row.classList.add("tight");
+    });
+  }
+  window.addEventListener("resize", fitNav);
+
+  // ---------- phone map caption: what's on the map, tap to see the list ----------
+  function updateCaption() {
+    const cap = $("map-caption");
+    if (!cap) return;
+    let title = "", sub = "";
+    if (section === "detail") { title = $("o-title").textContent; sub = $("summary").textContent; }
+    else if (section === "network") { title = $("a-title").textContent; sub = `${$("a-routes").textContent} routes · ${$("a-airports").textContent} airports`; }
+    else if (section === "route") {
+      const h = document.getElementById("r-title");
+      title = h ? h.textContent : "";
+      sub = [...document.querySelectorAll("#route .facts dd")].slice(0, 2).map((d) => d.textContent).join(" · ");
+    }
+    cap.hidden = !title;
+    cap.innerHTML = `<span class="cap-title">${esc(title)}<span class="cap-sub">${esc(sub)}</span></span><span class="cap-go">Show list ↑</span>`;
+  }
+  $("map-caption").addEventListener("click", () => setView("list"));
 
   // ---------- mobile list/map switch ----------
   function setView(v) {

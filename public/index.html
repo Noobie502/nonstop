@@ -2,15 +2,22 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Where to fly direct: every nonstop flight on a map</title>
   <meta name="description" content="Pick any airport, airline or aircraft and see every nonstop route on a map, with the flights, takeoff times and aircraft seen this week.">
   <meta name="theme-color" content="#0e141b">
   <!-- everything is served from this site: no third-party code or fonts -->
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- "Add to Home Screen" on phones -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Fly direct">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="vendor/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="vendor/leaflet-1.9.4/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body data-view="list" data-section="intro">
   <a class="skip" href="#q">Skip to search</a>
@@ -48,7 +55,7 @@
       </div>
       <p id="q-hint" class="sr">Type at least 2 letters, then use the up and down arrow keys to pick a result and Enter to open it.</p>
       <ul id="suggest" role="listbox" aria-label="Search results" hidden></ul>
-      <button id="random" class="btn secondary surprise" type="button"><span aria-hidden="true">🎲</span> Surprise me</button>
+      <button id="random" class="btn secondary surprise" type="button"><span aria-hidden="true">🎲</span> <span class="surprise-text">Surprise me</span></button>
     </search>
 
     <main id="content">
@@ -72,7 +79,7 @@
       <section id="detail" aria-labelledby="o-title" hidden>
         <div class="nav-row">
           <button class="back btn link" type="button">← Back</button>
-          <button class="exit btn" type="button"><span aria-hidden="true">✕</span> Exit to map</button>
+          <button class="exit btn" type="button"><span aria-hidden="true">✕</span> Exit<span class="long"> to map</span></button>
         </div>
         <div class="origin">
           <span class="code" id="o-code" aria-hidden="true"></span>
@@ -134,7 +141,7 @@
       <section id="network" aria-labelledby="a-title" hidden>
         <div class="nav-row">
           <button class="back btn link" type="button">← Back</button>
-          <button class="exit btn" type="button"><span aria-hidden="true">✕</span> Exit to map</button>
+          <button class="exit btn" type="button"><span aria-hidden="true">✕</span> Exit<span class="long"> to map</span></button>
         </div>
         <div class="origin">
           <span class="code al" id="a-code" aria-hidden="true"></span>
@@ -156,7 +163,7 @@
       <section id="route" aria-labelledby="r-title" hidden>
         <div class="nav-row">
           <button class="back btn link" type="button" id="r-back">← Back</button>
-          <button class="exit btn" type="button"><span aria-hidden="true">✕</span> Exit to map</button>
+          <button class="exit btn" type="button"><span aria-hidden="true">✕</span> Exit<span class="long"> to map</span></button>
         </div>
         <div id="r-body"></div>
       </section>
@@ -179,6 +186,7 @@
   </div>
 
   <div id="map" role="region" aria-label="Map of routes. Everything on the map is also listed in the panel."></div>
+  <button type="button" id="map-caption" class="map-caption" hidden></button>
   <button type="button" id="map-home" class="btn map-home"><span aria-hidden="true">←</span> Back to world map</button>
 
   <nav class="view-tabs" aria-label="Switch view">
@@ -192,6 +200,6 @@
   <script src="va-init.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
   <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
